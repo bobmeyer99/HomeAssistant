@@ -1,0 +1,240 @@
+{
+  "profile": {
+    "editors": [
+      {
+        "id": "ed_level",
+        "ranges": [
+          {
+            "uom": "51",
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "prec": 0
+          }
+        ]
+      },
+      {
+        "id": "ed_level_cmd",
+        "ranges": [
+          {
+            "uom": "51",
+            "min": 1,
+            "max": 100,
+            "step": 1,
+            "prec": 0
+          }
+        ]
+      },
+      {
+        "id": "ed_kelvin",
+        "ranges": [
+          {
+            "uom": "26",
+            "min": 1000,
+            "max": 10000,
+            "step": 1,
+            "prec": 0
+          }
+        ]
+      },
+      {
+        "id": "ed_onoff",
+        "ranges": [
+          {
+            "uom": "78",
+            "subset": "0,100",
+            "names": {
+              "0": "Off",
+              "100": "On"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ED_CONTROLLER_ST",
+        "ranges": [
+          {
+            "subset": "0,1",
+            "uom": "25",
+            "names": {
+              "0": "Not Connected",
+              "1": "Connected"
+            }
+          }
+        ]
+      }
+    ],
+    "nodedefs": [
+      {
+        "id": "controller",
+        "name": "Home Assistant",
+        "properties": [
+          {
+            "id": "ST",
+            "name": "Status",
+            "editor": "ED_CONTROLLER_ST"
+          }
+        ],
+        "cmds": {
+          "sends": [],
+          "accepts": [
+            {
+              "id": "DISCOVER",
+              "name": "Discover",
+              "native": "false"
+            },
+            {
+              "id": "QUERY",
+              "name": "Query",
+              "native": "true"
+            }
+          ]
+        },
+        "links": {
+          "ctl": [],
+          "rsp": []
+        }
+      },
+      {
+        "id": "ha_light",
+        "name": "Home Assistant Light",
+        "properties": [
+          {
+            "id": "ST",
+            "name": "Brightness",
+            "editor": "ed_level"
+          },
+          {
+            "id": "COLOR_TEMP",
+            "name": "Color Temperature",
+            "editor": "ed_kelvin"
+          }
+        ],
+        "cmds": {
+          "sends": [],
+          "accepts": [
+            {
+              "id": "DON",
+              "name": "On",
+              "native": "true",
+              "parameters": [
+                {
+                  "id": "",
+                  "name": "Level",
+                  "editor": "ed_level_cmd",
+                  "optional": true,
+                  "init": "ST"
+                }
+              ]
+            },
+            {
+              "id": "DOF",
+              "name": "Off",
+              "native": "true"
+            },
+            {
+              "id": "SET_CT",
+              "name": "Set Color Temp",
+              "native": "false",
+              "format": "/K/${c}/to ${v}/",
+              "parameters": [
+                {
+                  "id": "K",
+                  "name": "Kelvin",
+                  "editor": "ed_kelvin",
+                  "optional": false,
+                  "init": "COLOR_TEMP"
+                }
+              ]
+            },
+            {
+              "id": "QUERY",
+              "name": "Query",
+              "native": "true"
+            }
+          ]
+        },
+        "links": {
+          "ctl": [],
+          "rsp": []
+        }
+      },
+      {
+        "id": "ha_switch",
+        "name": "Home Assistant Switch",
+        "properties": [
+          {
+            "id": "ST",
+            "name": "Status",
+            "editor": "ed_onoff"
+          }
+        ],
+        "cmds": {
+          "sends": [],
+          "accepts": [
+            {
+              "id": "DON",
+              "name": "On",
+              "native": "true"
+            },
+            {
+              "id": "DOF",
+              "name": "Off",
+              "native": "true"
+            },
+            {
+              "id": "QUERY",
+              "name": "Query",
+              "native": "true"
+            }
+          ]
+        },
+        "links": {
+          "ctl": [],
+          "rsp": []
+        }
+      }
+    ],
+    "linkdefs": []
+  },
+  "server_entry": {
+    "name": "Home Assistant",
+    "desc": "Control the lights and switches that Home Assistant manages (for example Cync lights or Tapo plugs) from eisy, using Home Assistant's REST API.",
+    "discover": true,
+    "isyAccess": false,
+    "requireEisyui": false,
+    "shortPoll": 15,
+    "longPoll": 300,
+    "customParams": {
+      "ha_url": "http://192.168.0.216:8123",
+      "ha_token": "",
+      "integration": "cync_lights",
+      "hide": ""
+    },
+    "extra_requirements": [
+      "requests>=2.31.0"
+    ]
+  },
+  "readme_body": "# Home Assistant\n\nBrings the lights and switches that Home Assistant manages into eisy, so you can see them and control them from the Admin Console, programs and UD Mobile. It was written for Cync devices that are added to Home Assistant through its Cync integration, but it works with any Home Assistant light or switch.\n\nThe plugin talks only to Home Assistant's own web (REST) API. Home Assistant handles the Cync account, the login and the emailed codes. Nothing in this plugin contacts Cync directly.\n\n## What you get\n\n- One **Home Assistant** controller node with a Discover button.\n- One node per dimmable light: brightness in %, color temperature in Kelvin, and the commands On (with an optional level), Off, Set Color Temp and Query.\n- One node per switch: Off/On, with the commands On, Off and Query.\n- Devices that Home Assistant lists as lights but that only support on/off (no brightness, no color) get the simple On/Off node, not the dimmer node. The plugin decides this from the `supported_color_modes` that Home Assistant reports for the device. Commands still go to Home Assistant's `light` service for those.\n- State is read from Home Assistant every 15 seconds, so changes made in the Cync app or in Home Assistant show up in eisy within about 15 seconds.\n- New devices are picked up automatically about every 5 minutes, or at once when you press Discover.\n\n## Setup\n\n1. In Home Assistant: click your profile name (bottom left), open **Security**, scroll to **Long-lived access tokens**, click **Create token**, name it `eisy` and copy it.\n2. In the plugin's settings on eisy:\n   - `ha_url`: the address and port of Home Assistant, for example `http://192.168.0.216:8123`. If the eisy cannot reach that address (Home Assistant on Wi-Fi, for example), use your Nabu Casa remote address `https://xxxxxxxx.ui.nabu.casa`. The eisy cannot look up `.local` names such as `homeassistant.local`.\n   - `ha_token`: paste the token.\n   - `integration`: which Home Assistant integrations to list. Leave it as `cync_lights` for the Cync devices only, list several separated by commas (for example `cync_lights, tplink`), or clear it to list every light and switch in Home Assistant.\n   - `hide`: optional, comma-separated words. A light or switch whose Home Assistant entity id or name contains one of them is not added (for example `fan, test`).\n3. Save. The nodes should appear within a few seconds. Notices at the top of the plugin page explain anything that is wrong (wrong address, rejected token, no devices found).\n\nThe token lives only in the plugin's settings. Note that the framework's DEBUG log level writes custom settings, including the token, to the plugin's log file; keep the log level at INFO or higher if you share logs.\n\n## Adding other devices, for example Tapo plugs\n\nAdd the device to Home Assistant first. Home Assistant's built-in TP-Link integration, whose name is `tplink`, is the one that covers Tapo and Kasa plugs, and plugs appear in Home Assistant as `switch` entities. Then add `tplink` to the plugin's `integration` setting after the existing one, like `cync_lights, tplink`, and press Discover. This has not been tried on real hardware with this plugin. Some newer Tapo firmware may not work with the built-in integration; if Home Assistant itself cannot control the plug, this plugin cannot either.\n\nAny other Home Assistant integration that creates `light` or `switch` entities can be listed the same way, using its Home Assistant integration name.\n\n## Hiding devices\n\nThe `hide` setting matches words against the Home Assistant entity id (for example `switch.office_fan`) and the device name, ignoring capitals. It only stops new devices from being added. A node that is already in eisy stays; delete it by hand in the Admin Console if you do not want it.\n\n## If a device shows up as the wrong kind of node\n\nA node's type is chosen when it is first added. If you add devices with an older version (0.1.0 made every Home Assistant light a dimmer node), delete the nodes in the Admin Console and restart the plugin, or press Discover, so they are added again with the right type. Since 0.1.2 the On/Off node always reports its status as Off/On, even if eisy still holds the old dimmer unit (%) from the earlier node record.\n\n## Limits and things to know\n\n- Color: only color temperature is supported. RGB color and light effects are not.\n- Scenes: the nodes can be used in programs. They are not set up as native eisy scene members.\n- Only Home Assistant `light` and `switch` entities are handled. Sensors, fans, locks and so on are not.\n- Devices that Home Assistant reports as unavailable keep their last values in eisy. If a device is unavailable at the moment it is first discovered, its supported modes may be missing and it is treated as a dimmable light.\n- Nodes are only added, never removed. If you delete a device in Home Assistant, or start hiding it, delete its node in eisy by hand.\n- A dimmable light without color temperature keeps showing 0 K.\n- Cync allows only one live connection per account. That limit now applies to Home Assistant's own Cync connection, not to this plugin.\n\n## Files\n\n`plugin.py` is the controller, `ha_light.py` and `ha_switch.py` are the device nodes, and `ha_core.py` holds the Home Assistant client and the discovery and polling logic.\n\n## Status of this version (0.2.0)\n\nUnit tests cover the Home Assistant reply parsing, the integration filter (one name and several names), the hide setting, node discovery, node-type choice, the commands, the settings handling and the On/Off unit fix, using fake Home Assistant replies. On a real eisy, through a Nabu Casa address, version 0.1.2 was confirmed to connect, to find four Cync devices with the `cync_lights` filter, to add nodes for them, and the owner confirmed that the On and Off buttons work on those devices. The several-integrations list and the hide setting are new in 0.2.0 and have been tested only with fake replies so far. Only on/off devices (Cync switches exposed as lights) have been tried on real hardware; dimmable lights, color temperature, real Home Assistant switches and Tapo plugs have not.",
+  "override_bodies": {
+    "start": "    def start(self):\n        from ha_core import get_hub\n        get_hub(self).start()\n",
+    "stop": "    def stop(self):\n        from ha_core import get_hub\n        get_hub(self).stop()\n",
+    "discover": "    def discover(self, *args, **kwargs):\n        from ha_core import get_hub\n        get_hub(self).discover()\n",
+    "query": "    def query(self, *args, **kwargs):\n        from ha_core import get_hub\n        get_hub(self).refresh()\n",
+    "shortPoll": "    def shortPoll(self, *args, **kwargs):\n        from ha_core import get_hub\n        get_hub(self).refresh()\n",
+    "longPoll": "    def longPoll(self, *args, **kwargs):\n        from ha_core import get_hub\n        hub = get_hub(self)\n        if hub.started and hub.api is not None:\n            hub.discover()\n",
+    "parameterHandler": "    def parameterHandler(self, params):\n        from ha_core import get_hub\n        get_hub(self).set_params(params)\n"
+  },
+  "node_classes": {
+    "ha_light": "\"\"\"Home Assistant light node.\"\"\"\nimport udi_interface\n\nfrom ha_core import FORCE_FIRST_READS, LOGGER, light_values, parse_number\n\n\nclass HaLight(udi_interface.Node):\n    id = \"ha_light\"\n    drivers = [\n        {'driver': 'ST', 'value': 0, 'uom': 51},\n        {'driver': 'COLOR_TEMP', 'value': 0, 'uom': 26},\n    ]\n\n    def __init__(self, poly, primary, address, name, hub=None, entity_id=''):\n        super().__init__(poly, primary, address, name)\n        self.hub = hub\n        self.entity_id = entity_id\n        self._reads = 0\n        self._unavailable = False\n\n    def apply_state(self, state_obj):\n        vals = light_values(state_obj)\n        force = self._reads < FORCE_FIRST_READS\n        self._reads += 1\n        if not vals['available']:\n            if not self._unavailable:\n                LOGGER.warning('%s is unavailable in Home Assistant; keeping the last values.', self.entity_id)\n                self._unavailable = True\n            return\n        self._unavailable = False\n        self.setDriver('ST', vals['level'], report=True, force=force)\n        if vals['kelvin'] is not None:\n            self.setDriver('COLOR_TEMP', vals['kelvin'], report=True, force=force)\n\n    def cmd_on(self, command=None):\n        data = {'entity_id': self.entity_id}\n        level = parse_number(command)\n        pct = None\n        if level is not None:\n            pct = max(1, min(100, int(round(level))))\n            data['brightness_pct'] = pct\n        if self.hub.call_service('light', 'turn_on', data):\n            if pct is not None:\n                self.setDriver('ST', pct, report=True)\n            self.hub.refresh_later(self)\n\n    def cmd_off(self, command=None):\n        if self.hub.call_service('light', 'turn_off', {'entity_id': self.entity_id}):\n            self.setDriver('ST', 0, report=True)\n            self.hub.refresh_later(self)\n\n    def cmd_set_ct(self, command=None):\n        kelvin = parse_number(command)\n        if kelvin is None:\n            LOGGER.error('Set Color Temp for %s needs a Kelvin value.', self.entity_id)\n            return\n        kelvin = int(round(kelvin))\n        data = {'entity_id': self.entity_id, 'color_temp_kelvin': kelvin}\n        if self.hub.call_service('light', 'turn_on', data):\n            self.setDriver('COLOR_TEMP', kelvin, report=True)\n            self.hub.refresh_later(self)\n\n    def cmd_query(self, command=None):\n        self.hub.refresh_node(self)\n\n    commands = {\"DON\": cmd_on, \"DOF\": cmd_off, \"SET_CT\": cmd_set_ct, \"QUERY\": cmd_query}\n",
+    "ha_switch": "\"\"\"Home Assistant on/off node.\n\nUsed for real switches and also for 'light' entities that only support on/off.\nCommands go to the entity's own Home Assistant domain (switch or light).\n\"\"\"\nimport udi_interface\n\nfrom ha_core import FORCE_FIRST_READS, LOGGER, switch_values\n\n\nclass HaSwitch(udi_interface.Node):\n    id = \"ha_switch\"\n    drivers = [\n        {'driver': 'ST', 'value': 0, 'uom': 78},\n    ]\n    service_domain = 'switch'\n\n    def __init__(self, poly, primary, address, name, hub=None, entity_id='', service_domain='switch'):\n        super().__init__(poly, primary, address, name)\n        # udi_interface's Node.__init__ copies the value AND unit stored in\n        # PG3's database over the class defaults. A node that was first added\n        # as a dimmer (unit 51, %) would keep that unit forever, so put the\n        # units this class declares back.\n        for drv in self.drivers:\n            for declared in type(self).drivers:\n                if drv.get('driver') == declared['driver']:\n                    drv['uom'] = declared['uom']\n        self.hub = hub\n        self.entity_id = entity_id\n        self.service_domain = service_domain\n        self._reads = 0\n        self._unavailable = False\n\n    def apply_state(self, state_obj):\n        vals = switch_values(state_obj)\n        force = self._reads < FORCE_FIRST_READS\n        self._reads += 1\n        if not vals['available']:\n            if not self._unavailable:\n                LOGGER.warning('%s is unavailable in Home Assistant; keeping the last value.', self.entity_id)\n                self._unavailable = True\n            return\n        self._unavailable = False\n        self.setDriver('ST', vals['level'], report=True, force=force)\n\n    def cmd_on(self, command=None):\n        if self.hub.call_service(self.service_domain, 'turn_on', {'entity_id': self.entity_id}):\n            self.setDriver('ST', 100, report=True)\n            self.hub.refresh_later(self)\n\n    def cmd_off(self, command=None):\n        if self.hub.call_service(self.service_domain, 'turn_off', {'entity_id': self.entity_id}):\n            self.setDriver('ST', 0, report=True)\n            self.hub.refresh_later(self)\n\n    def cmd_query(self, command=None):\n        self.hub.refresh_node(self)\n\n    commands = {\"DON\": cmd_on, \"DOF\": cmd_off, \"QUERY\": cmd_query}\n"
+  },
+  "tests": {
+    "test_ha_core.py": "import json\nimport os\nimport sys\n\nimport pytest\n\nROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nsys.path.insert(0, ROOT)\n\nimport ha_core  # noqa: E402\nimport ha_light  # noqa: E402\nimport ha_switch  # noqa: E402\nfrom ha_core import (HaApi, HaError, HaHub, entity_address, is_hidden, is_onoff_light,  # noqa: E402\n                     light_values, normalize_url, parse_number, split_list, switch_values)\nfrom ha_light import HaLight  # noqa: E402\nfrom ha_switch import HaSwitch  # noqa: E402\n\nTOKEN = 'SECRET-TOKEN-VALUE'\n\n\nclass FakeNotices(dict):\n    def delete(self, key):\n        self.pop(key, None)\n\n\nclass FakePoly:\n    def __init__(self):\n        self.Notices = FakeNotices()\n        self.added = []\n\n    def getValidName(self, name):\n        return name\n\n    def getValidAddress(self, address):\n        return address[:14]\n\n    def addNode(self, node):\n        self.added.append(node)\n        return node\n\n\nclass FakeController:\n    address = 'controller'\n\n    def __init__(self):\n        self.poly = FakePoly()\n\n\nclass FakeNode:\n    def __init__(self, entity_id):\n        self.entity_id = entity_id\n        self.applied = []\n\n    def apply_state(self, state_obj):\n        self.applied.append(state_obj)\n\n\nclass FakeApi:\n    \"\"\"integration may be one list (answer for any name) or a dict name -> list.\"\"\"\n\n    def __init__(self, states, integration=None, integration_error=None):\n        self._states = states\n        self._integration = integration\n        self._integration_error = integration_error\n        self.integration_calls = []\n        self.fail = None\n\n    def states(self):\n        if self.fail:\n            raise self.fail\n        return self._states\n\n    def state(self, entity_id):\n        return [s for s in self._states if s['entity_id'] == entity_id][0]\n\n    def integration_entities(self, name):\n        self.integration_calls.append(name)\n        if self._integration_error:\n            if isinstance(self._integration_error, dict):\n                if name in self._integration_error:\n                    raise self._integration_error[name]\n            else:\n                raise self._integration_error\n        if isinstance(self._integration, dict):\n            return self._integration.get(name, [])\n        return self._integration\n\n\ndef make_hub(states, integration='', api_kwargs=None, hide=''):\n    hub = HaHub(FakeController())\n    hub.integration = integration\n    hub.hide = hide\n    hub.api = FakeApi(states, **(api_kwargs or {}))\n    hub.make_node_calls = []\n\n    def fake_make_node(domain, address, name, entity_id, onoff_only=False):\n        hub.make_node_calls.append((entity_id, onoff_only))\n        return FakeNode(entity_id)\n\n    hub.make_node = fake_make_node\n    return hub\n\n\nSTATES = [\n    {'entity_id': 'light.kitchen', 'state': 'on', 'attributes': {'friendly_name': 'Kitchen', 'brightness': 128}},\n    {'entity_id': 'light.hue_lamp', 'state': 'off', 'attributes': {'friendly_name': 'Hue Lamp'}},\n    {'entity_id': 'switch.plug', 'state': 'on', 'attributes': {'friendly_name': 'Plug'}},\n    {'entity_id': 'sensor.temp', 'state': '20', 'attributes': {}},\n]\n\n\n# ---- helpers ---------------------------------------------------------------\n\ndef test_normalize_url():\n    assert normalize_url(' http://192.168.0.216:8123/ ') == 'http://192.168.0.216:8123'\n    assert normalize_url('192.168.0.216:8123') == 'http://192.168.0.216:8123'\n    assert normalize_url('') == ''\n    assert normalize_url(None) == ''\n\n\ndef test_parse_number():\n    assert parse_number({'value': '50'}) == 50.0\n    assert parse_number({'value': None, 'query': {'K': '2700'}}) == 2700.0\n    assert parse_number({'query': {'': '30'}}) == 30.0\n    assert parse_number({}) is None\n    assert parse_number(None) is None\n    assert parse_number({'value': 'abc'}) is None\n\n\ndef test_entity_address_is_short_stable_and_distinct():\n    a = entity_address('light.kitchen')\n    assert a == entity_address('light.kitchen')\n    assert len(a) <= 14\n    assert a.isalnum()\n    assert a != entity_address('light.kitchen2')\n    assert a != entity_address('switch.kitchen')\n\n\ndef test_split_list():\n    assert split_list('cync_lights') == ['cync_lights']\n    assert split_list(' cync_lights ,tplink,, ') == ['cync_lights', 'tplink']\n    assert split_list('tplink, TPLINK, Tplink') == ['tplink']\n    assert split_list('') == []\n    assert split_list(None) == []\n    assert split_list('Living Room Hue Bridge, tplink') == ['Living Room Hue Bridge', 'tplink']\n\n\ndef test_is_hidden():\n    state = {'entity_id': 'switch.office_fan', 'attributes': {'friendly_name': 'Desk Heater'}}\n    assert is_hidden(state, ['fan']) is True\n    assert is_hidden(state, ['FAN']) is True\n    assert is_hidden(state, ['heater']) is True\n    assert is_hidden(state, ['lamp', 'heater']) is True\n    assert is_hidden(state, ['lamp']) is False\n    assert is_hidden(state, []) is False\n    assert is_hidden({'entity_id': 'light.a'}, ['a']) is True\n    assert is_hidden(None, ['a']) is False\n\n\ndef test_light_values():\n    assert light_values({'state': 'off', 'attributes': {}}) == {\n        'available': True, 'on': False, 'level': 0, 'kelvin': None}\n    on = light_values({'state': 'on', 'attributes': {'brightness': 255, 'color_temp_kelvin': 2700}})\n    assert on['level'] == 100 and on['kelvin'] == 2700\n    assert light_values({'state': 'on', 'attributes': {'brightness': 1}})['level'] == 1\n    assert light_values({'state': 'on', 'attributes': {}})['level'] == 100\n    assert light_values({'state': 'on', 'attributes': {'color_temp': 250}})['kelvin'] == 4000\n    assert light_values({'state': 'unavailable', 'attributes': {}})['available'] is False\n    assert light_values(None)['available'] is False\n\n\ndef test_switch_values():\n    assert switch_values({'state': 'on'})['level'] == 100\n    assert switch_values({'state': 'off'})['level'] == 0\n    assert switch_values({'state': 'unknown'})['available'] is False\n\n\ndef test_is_onoff_light():\n    def light(modes, entity='light.a'):\n        return {'entity_id': entity, 'state': 'off', 'attributes': {'supported_color_modes': modes}}\n\n    assert is_onoff_light(light(['onoff'])) is True\n    assert is_onoff_light(light(['brightness'])) is False\n    assert is_onoff_light(light(['color_temp', 'xy'])) is False\n    assert is_onoff_light(light(['onoff', 'brightness'])) is False\n    assert is_onoff_light(light([])) is False\n    assert is_onoff_light(light(None)) is False\n    assert is_onoff_light({'entity_id': 'light.a', 'state': 'off', 'attributes': {}}) is False\n    assert is_onoff_light({'entity_id': 'light.a', 'state': 'off'}) is False\n    assert is_onoff_light(light(['onoff'], entity='switch.a')) is False\n    assert is_onoff_light(None) is False\n\n\n# ---- API client --------------------------------------------------------------\n\nclass FakeResp:\n    def __init__(self, status=200, data=None, text=''):\n        self.status_code = status\n        self._data = data\n        self.text = text\n\n    def json(self):\n        if self._data is None:\n            raise ValueError('no json')\n        return self._data\n\n\ndef test_api_requires_url_and_token():\n    with pytest.raises(HaError) as e:\n        HaApi('http://x:8123', '').states()\n    assert e.value.kind == 'config'\n\n\ndef test_api_sends_bearer_header_and_returns_states(monkeypatch):\n    seen = {}\n\n    def fake_request(method, url, headers=None, json=None, timeout=None):\n        seen.update(method=method, url=url, headers=headers, timeout=timeout)\n        return FakeResp(200, [{'entity_id': 'light.a'}])\n\n    monkeypatch.setattr(ha_core.requests, 'request', fake_request)\n    assert HaApi('http://h:8123/', TOKEN).states() == [{'entity_id': 'light.a'}]\n    assert seen['url'] == 'http://h:8123/api/states'\n    assert seen['headers']['Authorization'] == 'Bearer ' + TOKEN\n    assert seen['timeout']\n\n\n@pytest.mark.parametrize('status,kind', [(401, 'auth'), (403, 'auth'), (500, 'http'), (404, 'http')])\ndef test_api_http_errors(monkeypatch, status, kind):\n    monkeypatch.setattr(ha_core.requests, 'request', lambda *a, **k: FakeResp(status, {}))\n    with pytest.raises(HaError) as e:\n        HaApi('http://h:8123', TOKEN).states()\n    assert e.value.kind == kind\n    assert TOKEN not in e.value.message\n\n\ndef test_api_network_error_never_contains_token(monkeypatch):\n    def boom(*a, **k):\n        raise ha_core.requests.exceptions.ConnectionError('refused ' + TOKEN)\n\n    monkeypatch.setattr(ha_core.requests, 'request', boom)\n    with pytest.raises(HaError) as e:\n        HaApi('http://h:8123', TOKEN).states()\n    assert e.value.kind == 'network'\n    assert TOKEN not in e.value.message\n\n\ndef test_api_unexpected_states_shape(monkeypatch):\n    monkeypatch.setattr(ha_core.requests, 'request', lambda *a, **k: FakeResp(200, {'a': 1}))\n    with pytest.raises(HaError):\n        HaApi('http://h:8123', TOKEN).states()\n\n\ndef test_api_integration_entities(monkeypatch):\n    seen = {}\n\n    def fake_request(method, url, headers=None, json=None, timeout=None):\n        seen.update(url=url, body=json)\n        return FakeResp(200, None, text='[\"light.a\", \"switch.b\"]')\n\n    monkeypatch.setattr(ha_core.requests, 'request', fake_request)\n    assert HaApi('http://h:8123', TOKEN).integration_entities('cync_lights') == ['light.a', 'switch.b']\n    assert seen['url'].endswith('/api/template')\n    assert \"integration_entities('cync_lights')\" in seen['body']['template']\n\n\ndef test_api_integration_name_is_validated():\n    with pytest.raises(HaError) as e:\n        HaApi('http://h:8123', TOKEN).integration_entities(\"x') }}{{ ('\")\n    assert e.value.kind == 'config'\n\n\ndef test_api_integration_unreadable_reply(monkeypatch):\n    monkeypatch.setattr(ha_core.requests, 'request', lambda *a, **k: FakeResp(200, None, text='not json'))\n    with pytest.raises(HaError):\n        HaApi('http://h:8123', TOKEN).integration_entities('cync_lights')\n\n\ndef test_api_call_service_posts_to_service_path(monkeypatch):\n    seen = {}\n\n    def fake_request(method, url, headers=None, json=None, timeout=None):\n        seen.update(method=method, url=url, body=json)\n        return FakeResp(200, [])\n\n    monkeypatch.setattr(ha_core.requests, 'request', fake_request)\n    HaApi('http://h:8123', TOKEN).call_service('light', 'turn_on', {'entity_id': 'light.a'})\n    assert seen['method'] == 'POST'\n    assert seen['url'] == 'http://h:8123/api/services/light/turn_on'\n    assert seen['body'] == {'entity_id': 'light.a'}\n\n\n# ---- hub: settings ---------------------------------------------------------------\n\ndef test_set_params_missing_token_sets_config_notice():\n    hub = HaHub(FakeController())\n    hub.set_params({'ha_url': 'http://192.168.0.216:8123', 'ha_token': '', 'integration': 'cync_lights'})\n    assert 'config' in hub.controller.poly.Notices\n    assert hub.api is None\n\n\ndef test_set_params_complete_clears_config_notice():\n    hub = HaHub(FakeController())\n    hub.set_params({'ha_url': 'http://192.168.0.216:8123', 'ha_token': TOKEN, 'integration': 'cync_lights'})\n    assert 'config' not in hub.controller.poly.Notices\n    assert hub.api is not None and hub.integration == 'cync_lights'\n    assert hub.hide == ''\n\n\ndef test_set_params_reads_hide_and_a_change_triggers_rediscovery():\n    hub = HaHub(FakeController())\n    base = {'ha_url': 'http://192.168.0.216:8123', 'ha_token': TOKEN, 'integration': 'cync_lights'}\n    hub.set_params(base)\n    hub.discovered = True\n    hub.set_params(dict(base, hide=' fan, test '))\n    assert hub.hide == 'fan, test'\n    assert hub.discovered is False\n    hub.discovered = True\n    hub.set_params(dict(base, hide='fan, test'))\n    assert hub.discovered is True  # nothing changed\n\n\ndef test_set_params_warns_about_dot_local():\n    hub = HaHub(FakeController())\n    hub.set_params({'ha_url': 'http://homeassistant.local:8123/', 'ha_token': TOKEN})\n    assert '.local' in hub.controller.poly.Notices['url']\n    hub.set_params({'ha_url': 'http://192.168.0.216:8123', 'ha_token': TOKEN})\n    assert 'url' not in hub.controller.poly.Notices\n\n\ndef test_notices_never_contain_token():\n    hub = HaHub(FakeController())\n    hub.set_params({'ha_url': 'http://homeassistant.local:8123', 'ha_token': TOKEN})\n    assert all(TOKEN not in v for v in hub.controller.poly.Notices.values())\n\n\n# ---- hub: discovery ----------------------------------------------------------------\n\ndef test_discover_without_filter_adds_every_light_and_switch():\n    hub = make_hub(STATES)\n    assert hub.discover() is True\n    assert sorted(hub.nodes) == ['light.hue_lamp', 'light.kitchen', 'switch.plug']\n    assert hub.discovered is True\n    assert len(hub.controller.poly.added) == 3\n\n\ndef test_discover_with_integration_filter():\n    hub = make_hub(STATES, integration='cync_lights', api_kwargs={'integration': ['light.kitchen', 'switch.plug']})\n    hub.discover()\n    assert sorted(hub.nodes) == ['light.kitchen', 'switch.plug']\n    assert 'filter' not in hub.controller.poly.Notices\n\n\ndef test_discover_empty_integration_adds_nothing_and_says_so():\n    hub = make_hub(STATES, integration='cync_lights', api_kwargs={'integration': []})\n    hub.discover()\n    assert hub.nodes == {}\n    assert 'cync_lights' in hub.controller.poly.Notices['filter']\n\n\ndef test_discover_filter_failure_falls_back_to_everything_with_notice():\n    err = HaError('http', 'Home Assistant answered HTTP 400 for /api/template.')\n    hub = make_hub(STATES, integration='cync_lights', api_kwargs={'integration_error': err})\n    hub.discover()\n    assert len(hub.nodes) == 3\n    assert 'Could not filter' in hub.controller.poly.Notices['filter']\n\n\ndef test_discover_with_several_integrations_uses_all_of_them():\n    answers = {'cync_lights': ['light.kitchen'], 'tplink': ['switch.plug']}\n    hub = make_hub(STATES, integration='cync_lights, tplink', api_kwargs={'integration': answers})\n    hub.discover()\n    assert sorted(hub.nodes) == ['light.kitchen', 'switch.plug']\n    assert hub.api.integration_calls == ['cync_lights', 'tplink']\n    assert 'filter' not in hub.controller.poly.Notices\n\n\ndef test_discover_one_empty_integration_still_uses_the_others_and_names_it():\n    answers = {'cync_lights': ['light.kitchen']}\n    hub = make_hub(STATES, integration='cync_lights, nothere', api_kwargs={'integration': answers})\n    hub.discover()\n    assert sorted(hub.nodes) == ['light.kitchen']\n    note = hub.controller.poly.Notices['filter']\n    assert 'nothere' in note and 'cync_lights' not in note\n\n\ndef test_discover_all_integrations_empty_adds_nothing_and_names_them():\n    hub = make_hub(STATES, integration='aaa, bbb', api_kwargs={'integration': {}})\n    hub.discover()\n    assert hub.nodes == {}\n    note = hub.controller.poly.Notices['filter']\n    assert 'aaa' in note and 'bbb' in note\n\n\ndef test_discover_failure_on_a_later_integration_falls_back_to_everything():\n    err = {'tplink': HaError('http', 'Home Assistant answered HTTP 400 for /api/template.')}\n    answers = {'cync_lights': ['light.kitchen']}\n    hub = make_hub(STATES, integration='cync_lights, tplink',\n                   api_kwargs={'integration': answers, 'integration_error': err})\n    hub.discover()\n    assert len(hub.nodes) == 3\n    assert 'Could not filter' in hub.controller.poly.Notices['filter']\n\n\ndef test_discover_hide_by_entity_id_and_by_name():\n    hub = make_hub(STATES, hide='hue, PLUG')\n    hub.discover()\n    assert sorted(hub.nodes) == ['light.kitchen']\n    hub2 = make_hub(STATES, hide='kitchen')  # matches the friendly name 'Kitchen' and the id\n    hub2.discover()\n    assert sorted(hub2.nodes) == ['light.hue_lamp', 'switch.plug']\n\n\ndef test_discover_hide_combines_with_integration_filter():\n    hub = make_hub(STATES, integration='cync_lights', hide='kitchen',\n                   api_kwargs={'integration': ['light.kitchen', 'switch.plug']})\n    hub.discover()\n    assert sorted(hub.nodes) == ['switch.plug']\n\n\ndef test_hide_does_not_remove_a_node_that_already_exists():\n    hub = make_hub(STATES)\n    hub.discover()\n    assert 'light.kitchen' in hub.nodes\n    hub.hide = 'kitchen'\n    hub.discover()\n    assert 'light.kitchen' in hub.nodes\n    assert len(hub.controller.poly.added) == 3\n\n\ndef test_discover_twice_does_not_duplicate():\n    hub = make_hub(STATES)\n    hub.discover()\n    first = dict(hub.nodes)\n    hub.discover()\n    assert hub.nodes == first\n    assert len(hub.controller.poly.added) == 3\n\n\ndef test_discover_failure_sets_notice_and_keeps_undiscovered():\n    hub = make_hub(STATES)\n    hub.api.fail = HaError('auth', 'Home Assistant rejected the access token (HTTP 401).')\n    assert hub.discover() is False\n    assert hub.discovered is False\n    assert 'rejected' in hub.controller.poly.Notices['ha']\n    hub.api.fail = None\n    assert hub.discover() is True\n    assert 'ha' not in hub.controller.poly.Notices\n\n\ndef test_discover_flags_onoff_only_lights():\n    states = [\n        {'entity_id': 'light.bedroom', 'state': 'off',\n         'attributes': {'friendly_name': 'Bedroom', 'supported_color_modes': ['onoff'], 'color_mode': None}},\n        {'entity_id': 'light.dimmer', 'state': 'on',\n         'attributes': {'friendly_name': 'Dimmer', 'supported_color_modes': ['brightness'], 'brightness': 10}},\n        {'entity_id': 'switch.plug', 'state': 'on', 'attributes': {'friendly_name': 'Plug'}},\n    ]\n    hub = make_hub(states)\n    hub.discover()\n    assert dict(hub.make_node_calls) == {'light.bedroom': True, 'light.dimmer': False, 'switch.plug': False}\n\n\n# ---- hub: node class choice -----------------------------------------------------------------\n\nclass Recorder:\n    def __init__(self, label):\n        self.label = label\n\n    def __call__(self, *args, **kwargs):\n        return (self.label, args, kwargs)\n\n\ndef _real_make_node(monkeypatch, domain, onoff_only):\n    monkeypatch.setattr(ha_switch, 'HaSwitch', Recorder('switch'))\n    monkeypatch.setattr(ha_light, 'HaLight', Recorder('light'))\n    hub = HaHub(FakeController())\n    return hub.make_node(domain, 'addr', 'Name', domain + '.x', onoff_only)\n\n\ndef test_make_node_dimmable_light_gets_light_class(monkeypatch):\n    assert _real_make_node(monkeypatch, 'light', False)[0] == 'light'\n\n\ndef test_make_node_real_switch_gets_switch_class(monkeypatch):\n    label, _args, kwargs = _real_make_node(monkeypatch, 'switch', False)\n    assert label == 'switch'\n    assert kwargs['service_domain'] == 'switch'\n\n\ndef test_make_node_onoff_light_gets_switch_class_with_light_service(monkeypatch):\n    label, _args, kwargs = _real_make_node(monkeypatch, 'light', True)\n    assert label == 'switch'\n    assert kwargs['service_domain'] == 'light'\n\n\n# ---- hub: refresh -------------------------------------------------------------------\n\ndef test_refresh_applies_states_to_known_nodes():\n    hub = make_hub(STATES)\n    hub.discover()\n    for node in hub.nodes.values():\n        node.applied.clear()\n    hub.refresh()\n    assert all(len(n.applied) == 1 for n in hub.nodes.values())\n\n\ndef test_refresh_before_discovery_runs_discovery():\n    hub = make_hub(STATES)\n    hub.refresh()\n    assert hub.discovered is True and len(hub.nodes) == 3\n\n\ndef test_refresh_failure_sets_notice_then_recovers():\n    hub = make_hub(STATES)\n    hub.discover()\n    hub.api.fail = HaError('network', 'Cannot reach Home Assistant at http://x (ConnectionError).')\n    hub.refresh()\n    hub.refresh()\n    assert 'ha' in hub.controller.poly.Notices\n    hub.api.fail = None\n    hub.refresh()\n    assert 'ha' not in hub.controller.poly.Notices\n\n\n# ---- node commands ---------------------------------------------------------------------\n\nclass FakeHub:\n    def __init__(self, ok=True):\n        self.ok = ok\n        self.calls = []\n        self.later = []\n\n    def call_service(self, domain, service, data):\n        self.calls.append((domain, service, data))\n        return self.ok\n\n    def refresh_later(self, node, delay=2.0):\n        self.later.append(node)\n\n    def refresh_node(self, node):\n        self.later.append(node)\n\n\ndef make_node(cls, entity_id, hub):\n    node = cls.__new__(cls)\n    node.hub = hub\n    node.entity_id = entity_id\n    node._reads = 0\n    node._unavailable = False\n    node.drivers_set = []\n    node.setDriver = lambda *a, **k: node.drivers_set.append((a, k))\n    return node\n\n\ndef test_light_on_with_level():\n    hub = FakeHub()\n    node = make_node(HaLight, 'light.kitchen', hub)\n    HaLight.commands['DON'](node, {'cmd': 'DON', 'value': '50'})\n    assert hub.calls == [('light', 'turn_on', {'entity_id': 'light.kitchen', 'brightness_pct': 50})]\n    assert node.drivers_set[0][0] == ('ST', 50)\n\n\ndef test_light_on_without_level_does_not_guess_brightness():\n    hub = FakeHub()\n    node = make_node(HaLight, 'light.kitchen', hub)\n    HaLight.commands['DON'](node, {'cmd': 'DON'})\n    assert hub.calls == [('light', 'turn_on', {'entity_id': 'light.kitchen'})]\n    assert node.drivers_set == []\n    assert hub.later == [node]\n\n\ndef test_light_level_is_clamped():\n    hub = FakeHub()\n    node = make_node(HaLight, 'light.kitchen', hub)\n    HaLight.commands['DON'](node, {'value': '250'})\n    HaLight.commands['DON'](node, {'value': '0'})\n    assert hub.calls[0][2]['brightness_pct'] == 100\n    assert hub.calls[1][2]['brightness_pct'] == 1\n\n\ndef test_light_off_and_failure_leaves_driver_alone():\n    hub = FakeHub()\n    node = make_node(HaLight, 'light.kitchen', hub)\n    HaLight.commands['DOF'](node, {'cmd': 'DOF'})\n    assert hub.calls == [('light', 'turn_off', {'entity_id': 'light.kitchen'})]\n    assert node.drivers_set[0][0] == ('ST', 0)\n    bad = make_node(HaLight, 'light.kitchen', FakeHub(ok=False))\n    HaLight.commands['DOF'](bad, {'cmd': 'DOF'})\n    assert bad.drivers_set == []\n\n\ndef test_light_set_color_temp():\n    hub = FakeHub()\n    node = make_node(HaLight, 'light.kitchen', hub)\n    HaLight.commands['SET_CT'](node, {'cmd': 'SET_CT', 'query': {'K': '2700'}})\n    assert hub.calls == [('light', 'turn_on', {'entity_id': 'light.kitchen', 'color_temp_kelvin': 2700})]\n    HaLight.commands['SET_CT'](node, {'cmd': 'SET_CT'})\n    assert len(hub.calls) == 1\n\n\ndef test_light_apply_state_sets_drivers_and_skips_unavailable():\n    node = make_node(HaLight, 'light.kitchen', FakeHub())\n    node.apply_state({'state': 'on', 'attributes': {'brightness': 128, 'color_temp_kelvin': 3000}})\n    names = [a[0][0] for a in node.drivers_set]\n    assert names == ['ST', 'COLOR_TEMP']\n    assert node.drivers_set[0][0][1] == 50\n    assert node.drivers_set[0][1]['force'] is True  # first reads are forced\n    node.drivers_set.clear()\n    node.apply_state({'state': 'unavailable', 'attributes': {}})\n    assert node.drivers_set == []\n\n\ndef test_switch_commands():\n    hub = FakeHub()\n    node = make_node(HaSwitch, 'switch.plug', hub)\n    HaSwitch.commands['DON'](node, {'cmd': 'DON'})\n    HaSwitch.commands['DOF'](node, {'cmd': 'DOF'})\n    assert hub.calls == [('switch', 'turn_on', {'entity_id': 'switch.plug'}),\n                         ('switch', 'turn_off', {'entity_id': 'switch.plug'})]\n    assert [a[0][1] for a in node.drivers_set] == [100, 0]\n\n\ndef test_onoff_light_switch_node_commands_use_light_service():\n    hub = FakeHub()\n    node = make_node(HaSwitch, 'light.bedroom', hub)\n    node.service_domain = 'light'\n    HaSwitch.commands['DON'](node, {'cmd': 'DON'})\n    HaSwitch.commands['DOF'](node, {'cmd': 'DOF'})\n    assert hub.calls == [('light', 'turn_on', {'entity_id': 'light.bedroom'}),\n                         ('light', 'turn_off', {'entity_id': 'light.bedroom'})]\n    assert [a[0][1] for a in node.drivers_set] == [100, 0]\n\n\ndef test_switch_failure_leaves_driver_alone():\n    node = make_node(HaSwitch, 'light.bedroom', FakeHub(ok=False))\n    node.service_domain = 'light'\n    HaSwitch.commands['DON'](node, {'cmd': 'DON'})\n    assert node.drivers_set == []\n\n\ndef test_switch_apply_state():\n    node = make_node(HaSwitch, 'switch.plug', FakeHub())\n    node.apply_state({'state': 'on'})\n    assert node.drivers_set[0][0] == ('ST', 100)\n\n\nclass StoredDriversPoly:\n    \"\"\"Fake poly whose database still holds the OLD dimmer unit (51) for the node.\"\"\"\n\n    def db_getNodeDrivers(self, address):\n        return [{'driver': 'ST', 'value': 0, 'uom': 51}]\n\n\ndef test_switch_node_keeps_onoff_unit_when_database_holds_old_dimmer_unit():\n    node = HaSwitch(StoredDriversPoly(), 'controller', 'l10b5da759d5', 'Bedroom',\n                    hub=FakeHub(), entity_id='light.bedroom', service_domain='light')\n    assert [d['uom'] for d in node.drivers if d['driver'] == 'ST'] == [78]\n    # the class-level default must not have been changed by the instance\n    assert HaSwitch.drivers[0]['uom'] == 78\n    assert node.service_domain == 'light'\n\n\n# ---- profile consistency -----------------------------------------------------------------\n\ndef _profile():\n    with open(os.path.join(ROOT, 'profile.json')) as handle:\n        return json.load(handle)\n\n\n@pytest.mark.parametrize('cls', [HaLight, HaSwitch])\ndef test_node_class_matches_profile(cls):\n    nodedef = [n for n in _profile()['nodedefs'] if n['id'] == cls.id][0]\n    assert {p['id'] for p in nodedef['properties']} == {d['driver'] for d in cls.drivers}\n    accepted = {c['id'] for c in nodedef['cmds']['accepts']}\n    assert accepted == set(cls.commands)\n    for d in cls.drivers:\n        prop = [p for p in nodedef['properties'] if p['id'] == d['driver']][0]\n        editor = [e for e in _profile()['editors'] if e['id'] == prop['editor']][0]\n        assert int(editor['ranges'][0]['uom']) == d['uom']\n"
+  },
+  "custom_param_docs": "## Home Assistant plugin settings\n\n**ha_url** - the address of your Home Assistant, including the port, for example `http://192.168.0.216:8123`. If the eisy cannot reach Home Assistant on your home network (for example because Home Assistant is on Wi-Fi and the eisy is not), use your Nabu Casa remote address instead, which looks like `https://xxxxxxxx.ui.nabu.casa`. Use an IP address or a full web address. The eisy cannot look up `.local` names such as `homeassistant.local`, so those will not work.\n\n**ha_token** - a long-lived access token. To create one: in Home Assistant click your profile name (bottom left), open the **Security** tab, scroll to **Long-lived access tokens**, click **Create token**, give it a name such as `eisy`, and copy the token right away (Home Assistant shows it only once). Paste it here. The token is stored only in this plugin's settings. If you ever want to cut off access, delete the token in Home Assistant.\n\n**integration** - which Home Assistant integrations' lights and switches to show in eisy. You can list several, separated by commas, for example `cync_lights, tplink`. The default `cync_lights` lists only the devices of Home Assistant's Cync integration. `tplink` is the name of Home Assistant's built-in TP-Link integration, which is where Tapo and Kasa plugs live. You can also type the title of one specific entry (for example `Living Room Hue Bridge`). Leave this empty to list every light and every switch in Home Assistant. If nothing shows up, check the notices at the top of this page: they say which names Home Assistant knows no devices under.\n\n**hide** - optional. A comma-separated list of words, for example `fan, test, garage`. Any light or switch whose Home Assistant entity id or name contains one of those words (capitals do not matter) is not added to eisy. Hiding only affects devices that have not been added yet: a node that already exists in eisy stays until you delete it by hand. Leave this empty to hide nothing.\n\nDevices that Home Assistant lists as lights but that only turn on and off (no dimming, no color) appear in eisy as simple On/Off nodes. Real dimmable lights appear as light nodes with brightness.\n\nAfter you save these settings the plugin looks for devices by itself. You can also press **Discover** on the Home Assistant node at any time. New devices are picked up automatically about every 5 minutes.",
+  "custom_typed_params": null,
+  "controller_class": "Controller",
+  "controller_module": "plugin",
+  "version": "0.2.0"
+}

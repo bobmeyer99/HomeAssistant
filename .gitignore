@@ -1,0 +1,27 @@
+# Runtime logs (DEBUG level writes settings, incl. the token, in plain text)
+logs/
+crash.log
+*.log
+
+# Plugin identity / private key material
+*.key
+*.cert
+*.pem
+*.crt
+
+# Runtime state
+svc.pid
+*.lock
+persist/
+
+# Debug credentials
+.iox_env
+.vscode/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+files/
