@@ -61,6 +61,249 @@
           }
         }
       ]
+    },
+    {
+      "id": "ed_opening",
+      "ranges": [
+        {
+          "uom": "79",
+          "subset": "0,100,101",
+          "names": {
+            "0": "Open",
+            "100": "Closed",
+            "101": "Unknown"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ed_motion",
+      "ranges": [
+        {
+          "uom": "78",
+          "subset": "0,100",
+          "names": {
+            "0": "Clear",
+            "100": "Motion"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ed_lock",
+      "ranges": [
+        {
+          "uom": "11",
+          "subset": "0,100,101,102",
+          "names": {
+            "0": "Unlocked",
+            "100": "Locked",
+            "101": "Unknown",
+            "102": "Jammed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ed_sensor",
+      "ranges": [
+        {
+          "uom": "17",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 1
+        },
+        {
+          "uom": "4",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 1
+        },
+        {
+          "uom": "22",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 1
+        },
+        {
+          "uom": "51",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 0
+        },
+        {
+          "uom": "73",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 1
+        },
+        {
+          "uom": "30",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 2
+        },
+        {
+          "uom": "33",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 2
+        },
+        {
+          "uom": "119",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 0
+        },
+        {
+          "uom": "72",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 1
+        },
+        {
+          "uom": "1",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 2
+        },
+        {
+          "uom": "138",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 1
+        },
+        {
+          "uom": "118",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 1
+        },
+        {
+          "uom": "117",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 1
+        },
+        {
+          "uom": "31",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 2
+        },
+        {
+          "uom": "23",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 2
+        },
+        {
+          "uom": "127",
+          "min": -100000,
+          "max": 100000000,
+          "prec": 1
+        }
+      ]
+    },
+    {
+      "id": "ed_temp",
+      "ranges": [
+        {
+          "uom": "17",
+          "min": -60,
+          "max": 200,
+          "step": 0.1,
+          "prec": 1
+        },
+        {
+          "uom": "4",
+          "min": -50,
+          "max": 100,
+          "step": 0.1,
+          "prec": 1
+        }
+      ]
+    },
+    {
+      "id": "ed_setpoint",
+      "ranges": [
+        {
+          "uom": "17",
+          "min": 40,
+          "max": 100,
+          "step": 0.5,
+          "prec": 1
+        },
+        {
+          "uom": "4",
+          "min": 5,
+          "max": 40,
+          "step": 0.5,
+          "prec": 1
+        }
+      ]
+    },
+    {
+      "id": "ed_climd",
+      "ranges": [
+        {
+          "uom": "67",
+          "subset": "0,1,2,3,6,8",
+          "names": {
+            "0": "Off",
+            "1": "Heat",
+            "2": "Cool",
+            "3": "Auto",
+            "6": "Fan Only",
+            "8": "Dry"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ed_hcs",
+      "ranges": [
+        {
+          "uom": "66",
+          "subset": "0,1,2,3",
+          "names": {
+            "0": "Idle",
+            "1": "Heating",
+            "2": "Cooling",
+            "3": "Fan Only"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ed_humidity",
+      "ranges": [
+        {
+          "uom": "22",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "prec": 0
+        }
+      ]
+    },
+    {
+      "id": "ed_fan",
+      "ranges": [
+        {
+          "uom": "25",
+          "subset": "0,1,2,3,4,5,6",
+          "names": {
+            "0": "Auto",
+            "1": "On",
+            "2": "Off",
+            "3": "Low",
+            "4": "Medium",
+            "5": "High",
+            "6": "Other"
+          }
+        }
+      ]
     }
   ],
   "nodedefs": [
@@ -181,6 +424,227 @@
             "name": "Off",
             "native": "true"
           },
+          {
+            "id": "QUERY",
+            "name": "Query",
+            "native": "true"
+          }
+        ]
+      },
+      "links": {
+        "ctl": [],
+        "rsp": []
+      }
+    },
+    {
+      "id": "ha_opening",
+      "name": "Home Assistant Door/Window",
+      "properties": [
+        {
+          "id": "ST",
+          "name": "Status",
+          "editor": "ed_opening"
+        }
+      ],
+      "cmds": {
+        "sends": [],
+        "accepts": [
+          {
+            "id": "QUERY",
+            "name": "Query",
+            "native": "true"
+          }
+        ]
+      },
+      "links": {
+        "ctl": [],
+        "rsp": []
+      }
+    },
+    {
+      "id": "ha_motion",
+      "name": "Home Assistant Motion Sensor",
+      "properties": [
+        {
+          "id": "ST",
+          "name": "Motion",
+          "editor": "ed_motion"
+        }
+      ],
+      "cmds": {
+        "sends": [],
+        "accepts": [
+          {
+            "id": "QUERY",
+            "name": "Query",
+            "native": "true"
+          }
+        ]
+      },
+      "links": {
+        "ctl": [],
+        "rsp": []
+      }
+    },
+    {
+      "id": "ha_lock",
+      "name": "Home Assistant Lock",
+      "properties": [
+        {
+          "id": "ST",
+          "name": "Lock",
+          "editor": "ed_lock"
+        }
+      ],
+      "cmds": {
+        "sends": [],
+        "accepts": [
+          {
+            "id": "LOCK",
+            "name": "Lock",
+            "native": "false"
+          },
+          {
+            "id": "UNLOCK",
+            "name": "Unlock",
+            "native": "false"
+          },
+          {
+            "id": "QUERY",
+            "name": "Query",
+            "native": "true"
+          }
+        ]
+      },
+      "links": {
+        "ctl": [],
+        "rsp": []
+      }
+    },
+    {
+      "id": "ha_climate",
+      "name": "Home Assistant Thermostat",
+      "properties": [
+        {
+          "id": "ST",
+          "name": "Current Temperature",
+          "editor": "ed_temp"
+        },
+        {
+          "id": "CLISPH",
+          "name": "Heat Setpoint",
+          "editor": "ed_setpoint"
+        },
+        {
+          "id": "CLISPC",
+          "name": "Cool Setpoint",
+          "editor": "ed_setpoint"
+        },
+        {
+          "id": "CLIMD",
+          "name": "Mode",
+          "editor": "ed_climd"
+        },
+        {
+          "id": "CLIHCS",
+          "name": "Heating/Cooling State",
+          "editor": "ed_hcs"
+        },
+        {
+          "id": "CLIHUM",
+          "name": "Humidity",
+          "editor": "ed_humidity"
+        },
+        {
+          "id": "HA_FAN",
+          "name": "Fan",
+          "editor": "ed_fan"
+        }
+      ],
+      "cmds": {
+        "sends": [],
+        "accepts": [
+          {
+            "id": "CLISPH",
+            "name": "Heat Setpoint",
+            "native": "true",
+            "parameters": [
+              {
+                "id": "",
+                "name": "Heat Setpoint",
+                "editor": "ed_setpoint",
+                "optional": false,
+                "init": "CLISPH"
+              }
+            ]
+          },
+          {
+            "id": "CLISPC",
+            "name": "Cool Setpoint",
+            "native": "true",
+            "parameters": [
+              {
+                "id": "",
+                "name": "Cool Setpoint",
+                "editor": "ed_setpoint",
+                "optional": false,
+                "init": "CLISPC"
+              }
+            ]
+          },
+          {
+            "id": "CLIMD",
+            "name": "Mode",
+            "native": "true",
+            "parameters": [
+              {
+                "id": "",
+                "name": "Mode",
+                "editor": "ed_climd",
+                "optional": false,
+                "init": "CLIMD"
+              }
+            ]
+          },
+          {
+            "id": "SET_FAN",
+            "name": "Set Fan",
+            "native": "false",
+            "parameters": [
+              {
+                "id": "",
+                "name": "Fan",
+                "editor": "ed_fan",
+                "optional": false,
+                "init": "HA_FAN"
+              }
+            ]
+          },
+          {
+            "id": "QUERY",
+            "name": "Query",
+            "native": "true"
+          }
+        ]
+      },
+      "links": {
+        "ctl": [],
+        "rsp": []
+      }
+    },
+    {
+      "id": "ha_sensor",
+      "name": "Home Assistant Sensor",
+      "properties": [
+        {
+          "id": "ST",
+          "name": "Value",
+          "editor": "ed_sensor"
+        }
+      ],
+      "cmds": {
+        "sends": [],
+        "accepts": [
           {
             "id": "QUERY",
             "name": "Query",

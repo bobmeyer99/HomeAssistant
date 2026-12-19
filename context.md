@@ -18,3 +18,11 @@ Sources consulted: PyCalendar/recurring-ical-events (LGPL-3.0), Jorricks/iCal-li
 
 Sources consulted: GitHub - gigabytegrove/tapo-local: Local-first TP-Link Tapo device integration for Home Assistant, built for direct LAN control, broader device support, reliable state reporting, and reduced dependence on cloud services. · GitHub (Apache-2.0), GitHub - HallyAus/Tapo: Home Assistant custom integration for TP-Link Tapo and Kasa devices via the cloud · GitHub (GPL-3.0), TP-Link Smart Home & Home Assistant, TP-Link Tapo Mini Smart Plug P110M, Home Assistant Kasa & Tapo: TP-Link Integration Guide (2026), Connect Tapo Devices to Home Assistant with Local Control, TP-Link Tapo for Home Assistant (Marketplace integration), TP-Link Tapo Home Assistant integration in Apple Home, How do you integrate TP-Link Tapo devices with Home Assistant? · Unanswered
 
+## 2026-12-19T21:15:19.280719+00:00
+
+0.3.0: adds door/window/opening and motion sensors (binary_sensor), locks, thermostats (climate) and numeric sensors. New settings: domains, binary_classes, sensor_classes. The Integration setting still narrows only lights and switches. New node classes ha_opening, ha_motion, ha_lock, ha_climate, ha_sensor; ha_core.py extended by hand (value readers, entity_kind classifier, setpoint_data, make_special_node, settings handling). New tests in tests/test_ha_kinds.py. No command has been sent to a real lock or thermostat yet.
+
+## 2026-12-19T21:40:20.173455+00:00
+
+0.3.0 (unreleased): lights and switches are now the only kinds created by default. The domains seed is 'light, switch'; an empty domains setting means the same. Lock, climate, binary_sensor and sensor are opt-in by listing them in domains. README and settings help reworded to match. Stored tests replaced with the fixed and updated tests/test_ha_kinds.py (115 tests pass with test_ha_core.py). ha_core.py (hand-maintained) gained DEFAULT_DOMAINS.
+
