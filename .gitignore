@@ -25,3 +25,6 @@ __pycache__/
 .pytest_cache/
 
 files/
+
+# local registration payload (holds developer email, local paths, host nsid)
+server_entry.json
