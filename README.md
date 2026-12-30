@@ -67,10 +67,6 @@ Add the device to Home Assistant first. Home Assistant's built-in TP-Link integr
 
 The `hide` setting matches words against the Home Assistant entity id (for example `switch.office_fan`) and the device name, ignoring capitals. It only stops new devices from being added. A node that is already in eisy stays; delete it by hand in the Admin Console if you do not want it.
 
-## Removing extra nodes
-
-If the settings were once wider, or a device was deleted in Home Assistant, eisy still has its node. On the Home Assistant controller node press **Show Extra Nodes**: the plugin page lists the nodes your current settings no longer ask for, and nothing is changed. Check the list, then press **Remove Extra Nodes** to remove exactly those. Programs, scenes and favorites that use a removed node stop working for it. Nothing is removed if Home Assistant cannot be reached or the integration filter returns nothing.
-
 ## If a device shows up as the wrong kind of node
 
 A node's type is chosen when it is first added. If you add devices with an older version (0.1.0 made every Home Assistant light a dimmer node), delete the nodes in the Admin Console and restart the plugin, or press Discover, so they are added again with the right type. Since 0.1.2 the On/Off node always reports its status as Off/On, even if eisy still holds the old dimmer unit (%) from the earlier node record.
@@ -82,7 +78,7 @@ A node's type is chosen when it is first added. If you add devices with an older
 - Not handled yet: covers, fans, vacuums, media players, cameras, alarm panels, binary sensors of other classes (moisture, smoke, gas, battery, problem), non-numeric sensors, and sensors without a known unit.
 - Devices that Home Assistant reports as unavailable keep their last values in eisy. A numeric sensor that is unavailable (or not a number) at the moment of discovery is skipped, and is added by a later discovery once it has a value.
 - If a light is unavailable at the moment it is first discovered, its supported modes may be missing and it is treated as a dimmable light.
-- Nodes are never removed automatically. See **Removing extra nodes** below.
+- Nodes are only added, never removed. If you delete a device in Home Assistant, start hiding it, or take its kind out of `domains`, delete its node in eisy by hand.
 - A dimmable light without color temperature keeps showing 0 K.
 - A sensor's unit is fixed when its node is added; if its unit in Home Assistant changes later, delete the node and press Discover.
 - Cync allows only one live connection per account. That limit applies to Home Assistant's own Cync connection, not to this plugin.
@@ -91,9 +87,7 @@ A node's type is chosen when it is first added. If you add devices with an older
 
 `plugin.py` is the controller. `ha_light.py`, `ha_switch.py`, `ha_opening.py`, `ha_motion.py`, `ha_lock.py`, `ha_climate.py` and `ha_sensor.py` are the device nodes. `ha_core.py` holds the Home Assistant client, the state readers and the discovery and polling logic.
 
-## Status of this version (0.4.0)
-
-0.4.0 adds the Show Extra Nodes and Remove Extra Nodes buttons.
+## Status of this version (0.3.0)
 
 Unit tests cover the Home Assistant reply parsing for every device kind, the device-kind choice, the settings (including the lights-and-switches-only default), discovery, the commands (using fake Home Assistant replies) and the match between the code and the profile. The thermostat tests use a reply copied from a real Home Assistant thermostat (heat/cool mode, Fahrenheit).
 

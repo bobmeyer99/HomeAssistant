@@ -87,9 +87,7 @@ class Controller(udi_interface.Node):
 
     def start(self):
         from ha_core import get_hub
-        hub = get_hub(self)
-        hub.start()
-        hub.log_extras()
+        get_hub(self).start()
 
     def stop(self):
         from ha_core import get_hub
@@ -123,13 +121,5 @@ class Controller(udi_interface.Node):
         from ha_core import get_hub
         get_hub(self).refresh()
 
-    def show_extra(self, *args, **kwargs):
-        from ha_core import get_hub
-        get_hub(self).show_extra()
-
-    def remove_extra(self, *args, **kwargs):
-        from ha_core import get_hub
-        get_hub(self).remove_extra()
-
     # --- command dispatch (profile cmds.accepts; see udi_interface.Node.runCmd) ---
-    commands = {'DISCOVER': discover, 'QUERY': query, 'SHOW_EXTRA': show_extra, 'REMOVE_EXTRA': remove_extra}
+    commands = {'DISCOVER': discover, 'QUERY': query}

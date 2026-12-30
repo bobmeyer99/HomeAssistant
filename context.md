@@ -26,7 +26,3 @@ Sources consulted: GitHub - gigabytegrove/tapo-local: Local-first TP-Link Tapo d
 
 0.3.0 (unreleased): lights and switches are now the only kinds created by default. The domains seed is 'light, switch'; an empty domains setting means the same. Lock, climate, binary_sensor and sensor are opt-in by listing them in domains. README and settings help reworded to match. Stored tests replaced with the fixed and updated tests/test_ha_kinds.py (115 tests pass with test_ha_core.py). ha_core.py (hand-maintained) gained DEFAULT_DOMAINS.
 
-## 2026-12-29T23:54:25.305475+00:00
-
-0.4.0: Show Extra Nodes / Remove Extra Nodes controller commands (preview first, remove only what was listed). ha_core.py patched by hand.
-

@@ -9,7 +9,6 @@ import json
 import math
 import re
 import threading
-import time
 from urllib.parse import quote, urlparse
 
 import requests
@@ -419,9 +418,6 @@ class HaHub:
         self.sensor_classes = ''
         self.api = None
         self.nodes = {}
-        self.pending = {}
-        self.removed = set()
-        self.remove_delay = 0.1
         self.started = False
         self.discovered = False
         self._last_error = None
@@ -563,59 +559,8 @@ class HaHub:
         else:
             node = self.make_special_node(kind, address, name, entity_id, state_obj)
         poly.addNode(node)
-        self.removed.discard(address)
         self.nodes[entity_id] = node
         node.apply_state(state_obj)
-
-    def _matching(self, api, states):
-        """Which entities the settings currently ask for.
-
-        Returns (matched state objects, number hidden, filter problem text or '').
-        """
-        allowed = None
-        filter_note = ''
-        names = split_list(self.integration)
-        if names:
-            try:
-                allowed = set()
-                empty = []
-                for name in names:
-                    found = api.integration_entities(name)
-                    if not found:
-                        empty.append(name)
-                    allowed.update(found)
-                if not allowed:
-                    filter_note = ("Home Assistant lists no entities for the integration '%s'. Clear "
-                                   "the Integration setting to list every light and switch."
-                                   % "', '".join(names))
-                elif empty:
-                    filter_note = ("Home Assistant lists no entities for the integration '%s'. The "
-                                   "other integrations in the setting were used." % "', '".join(empty))
-            except HaError as exc:
-                allowed = None
-                filter_note = ("Could not filter by the integration '%s' (%s) Showing every light "
-                               "and switch." % ("', '".join(names), exc.message))
-        hide_words = split_list(self.hide)
-        enabled = self.enabled_domains()
-        binary_classes = self.binary_class_set()
-        sensor_classes = self.sensor_class_set()
-        matched = []
-        hidden = 0
-        for state_obj in states:
-            entity_id = state_obj.get('entity_id', '')
-            domain = entity_id.split('.', 1)[0]
-            if domain not in enabled:
-                continue
-            if entity_kind(state_obj, binary_classes, sensor_classes) is None:
-                continue
-            # The Integration setting only narrows lights and switches, as in 0.2.
-            if domain in DOMAINS and allowed is not None and entity_id not in allowed:
-                continue
-            if is_hidden(state_obj, hide_words):
-                hidden += 1
-                continue
-            matched.append(state_obj)
-        return matched, hidden, filter_note
 
     def discover(self):
         with self.lock:
@@ -628,13 +573,53 @@ class HaHub:
                 self._ha_failed(exc)
                 return False
             self._ha_ok()
-            matched, hidden, filter_note = self._matching(api, states)
+            allowed = None
+            filter_note = ''
+            names = split_list(self.integration)
+            if names:
+                try:
+                    allowed = set()
+                    empty = []
+                    for name in names:
+                        found = api.integration_entities(name)
+                        if not found:
+                            empty.append(name)
+                        allowed.update(found)
+                    if not allowed:
+                        filter_note = ("Home Assistant lists no entities for the integration '%s'. Clear "
+                                       "the Integration setting to list every light and switch."
+                                       % "', '".join(names))
+                    elif empty:
+                        filter_note = ("Home Assistant lists no entities for the integration '%s'. The "
+                                       "other integrations in the setting were used." % "', '".join(empty))
+                except HaError as exc:
+                    allowed = None
+                    filter_note = ("Could not filter by the integration '%s' (%s) Showing every light "
+                                   "and switch." % ("', '".join(names), exc.message))
             self._notice('filter', filter_note)
             if filter_note:
                 LOGGER.warning(filter_note)
+            hide_words = split_list(self.hide)
+            enabled = self.enabled_domains()
+            binary_classes = self.binary_class_set()
+            sensor_classes = self.sensor_class_set()
             added = 0
-            for state_obj in matched:
+            seen = 0
+            hidden = 0
+            for state_obj in states:
                 entity_id = state_obj.get('entity_id', '')
+                domain = entity_id.split('.', 1)[0]
+                if domain not in enabled:
+                    continue
+                if entity_kind(state_obj, binary_classes, sensor_classes) is None:
+                    continue
+                # The Integration setting only narrows lights and switches, as in 0.2.
+                if domain in DOMAINS and allowed is not None and entity_id not in allowed:
+                    continue
+                if is_hidden(state_obj, hide_words):
+                    hidden += 1
+                    continue
+                seen += 1
                 if entity_id in self.nodes:
                     continue
                 try:
@@ -644,108 +629,8 @@ class HaHub:
                     LOGGER.error('Could not add %s: %s', entity_id, exc)
             self.discovered = True
             LOGGER.info('Home Assistant: %d entities matched, %d hidden by the Hide setting, '
-                        '%d new nodes added.', len(matched), hidden, added)
+                        '%d new nodes added.', seen, hidden, added)
             return True
-
-    def _find_extras(self):
-        """Nodes this plugin has in eisy that the settings no longer ask for.
-
-        Returns (extras as {address: name}, kept names, reason why it cannot tell or '').
-        """
-        api = self.api
-        if api is None:
-            return {}, [], 'Home Assistant is not configured.'
-        try:
-            states = api.states()
-            matched, _, filter_note = self._matching(api, states)
-        except HaError as exc:
-            return {}, [], exc.message
-        if filter_note:
-            return {}, [], filter_note
-        if not matched:
-            return {}, [], 'No Home Assistant devices match the settings right now.'
-        keep = {entity_address(s.get('entity_id', '')) for s in matched}
-        # A device that is only unavailable for the moment is not an extra one.
-        enabled = self.enabled_domains()
-        hide_words = split_list(self.hide)
-        for s in states:
-            entity_id = s.get('entity_id', '')
-            if (s.get('state') in UNAVAILABLE and entity_id.split('.', 1)[0] in enabled
-                    and not is_hidden(s, hide_words) and entity_id in self.nodes
-                    and entity_id.split('.', 1)[0] not in DOMAINS):
-                keep.add(entity_address(entity_id))
-        extras = {}
-        kept = []
-        for node in self.controller.poly.getNodesFromDb() or []:
-            address = node.get('address')
-            if not address or address == self.controller.address or address in self.removed:
-                continue
-            if address in keep:
-                kept.append(node.get('name') or address)
-            else:
-                extras[address] = node.get('name') or address
-        return extras, kept, ''
-
-    def log_extras(self):
-        with self.lock:
-            extras, kept, problem = self._find_extras()
-        if problem:
-            LOGGER.info('Extra node check skipped: %s', problem)
-            return
-        LOGGER.info('Extra node check: %d to keep, %d extra.', len(kept), len(extras))
-        for name in sorted(kept):
-            LOGGER.info('  keep: %s', name)
-        for address, name in sorted(extras.items(), key=lambda i: i[1].lower()):
-            LOGGER.info('  extra: %s (%s)', name, address)
-
-    def show_extra(self):
-        """List the extra nodes. Changes nothing."""
-        with self.lock:
-            extras, kept, problem = self._find_extras()
-            self.pending = extras
-        if problem:
-            self._notice('cleanup', 'Cleanup: nothing was checked. %s' % problem)
-            return {}
-        if not extras:
-            self._notice('cleanup', 'Cleanup: there are no extra nodes.')
-            return {}
-        names = sorted(extras.values(), key=str.lower)
-        shown = ', '.join(names[:40])
-        if len(names) > 40:
-            shown += ' and %d more (all are in the plugin log)' % (len(names) - 40)
-        self._notice('cleanup', 'Cleanup: %d extra nodes would be removed and %d kept (%s). Extra: %s. '
-                                'Press Remove Extra Nodes on the controller to remove them.'
-                     % (len(extras), len(kept), ', '.join(sorted(kept)), shown))
-        LOGGER.info('Cleanup preview: %d extra, %d kept.', len(extras), len(kept))
-        for address, name in extras.items():
-            LOGGER.info('  extra: %s (%s)', name, address)
-        return extras
-
-    def remove_extra(self):
-        """Remove the nodes the last Show Extra Nodes listed. Returns how many."""
-        with self.lock:
-            if not self.pending:
-                self._notice('cleanup', 'Cleanup: press Show Extra Nodes first and check the list.')
-                return 0
-            extras, _, problem = self._find_extras()
-            if problem:
-                self._notice('cleanup', 'Cleanup: nothing was removed. %s' % problem)
-                return 0
-            count = 0
-            for address in list(self.pending):
-                if address not in extras:
-                    continue
-                self.controller.poly.delNode(address)
-                self.removed.add(address)
-                for entity_id, node in list(self.nodes.items()):
-                    if entity_address(entity_id) == address:
-                        del self.nodes[entity_id]
-                count += 1
-                time.sleep(self.remove_delay)
-            self.pending = {}
-        LOGGER.info('Cleanup removed %d nodes.', count)
-        self._notice('cleanup', 'Cleanup: removed %d extra nodes.' % count)
-        return count
 
     def refresh(self):
         if not self.lock.acquire(False):

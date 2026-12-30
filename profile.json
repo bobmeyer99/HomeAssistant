@@ -329,16 +329,6 @@
             "id": "QUERY",
             "name": "Query",
             "native": "true"
-          },
-          {
-            "id": "SHOW_EXTRA",
-            "name": "Show Extra Nodes",
-            "native": "false"
-          },
-          {
-            "id": "REMOVE_EXTRA",
-            "name": "Remove Extra Nodes",
-            "native": "false"
           }
         ]
       },
